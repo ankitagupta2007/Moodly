@@ -1,0 +1,8 @@
+{
+  "name": "MOODLY — Your Visual World",
+  "description": "An editorial visual inspiration and mood board studio to discover aesthetics, curate collections, design freeform canvases, explore color palettes, and collaborate with Muse AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

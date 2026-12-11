@@ -1,0 +1,65 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --moodly-bg: #FAF9F6;
+    --moodly-surface: #FFFFFF;
+    --moodly-surface-muted: #F3EFEA;
+    --moodly-text: #242321;
+    --moodly-text-muted: #85817B;
+    --moodly-accent: #C5A6A0;
+    --moodly-soft-pink: #EAD8D5;
+    --moodly-beige: #E9E1D6;
+    --moodly-border: #EBE8E2;
+  }
+
+  .dark {
+    --moodly-bg: #141312;
+    --moodly-surface: #1D1B19;
+    --moodly-surface-muted: #262320;
+    --moodly-text: #F4F1EC;
+    --moodly-text-muted: #A59F97;
+    --moodly-accent: #C5A6A0;
+    --moodly-soft-pink: #3A2B29;
+    --moodly-beige: #2A2622;
+    --moodly-border: #2E2B27;
+  }
+
+  html {
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--moodly-bg);
+    color: var(--moodly-text);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-serif-editorial {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+  }
+
+  .font-mono-tabular {
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

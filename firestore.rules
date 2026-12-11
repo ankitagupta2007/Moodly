@@ -1,0 +1,357 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['id', 'username', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'username', 'displayName', 'avatar', 'bio', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == uid
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 40 && data.username.matches('^[a-zA-Z0-9_.\\-]+$')
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && isOptionalString(data, 'avatar', 200000)
+        && isOptionalString(data, 'bio', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateSettings(data, uid) {
+      return data.keys().hasAll(['userId', 'themePreference', 'defaultVisibility', 'notificationsEnabled', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'email', 'themePreference', 'defaultVisibility', 'notificationsEnabled', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == uid
+        && isOptionalString(data, 'email', 254)
+        && data.themePreference in ['light', 'dark', 'system']
+        && data.defaultVisibility in ['public', 'private']
+        && data.notificationsEnabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMoodBoard(data, boardId) {
+      return data.keys().hasAll(['id', 'userId', 'title', 'visibility', 'canvasBg', 'elementCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'title', 'description', 'coverImage', 'theme', 'visibility', 'canvasBg', 'elementCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == boardId
+        && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && isOptionalString(data, 'description', 500)
+        && isOptionalString(data, 'coverImage', 200000)
+        && isOptionalString(data, 'theme', 60)
+        && data.visibility in ['public', 'private']
+        && data.canvasBg is string && data.canvasBg.size() >= 1 && data.canvasBg.size() <= 20
+        && data.elementCount is int && data.elementCount >= 0 && data.elementCount <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBoardElement(data, boardId, elementId) {
+      return data.keys().hasAll(['id', 'boardId', 'userId', 'type', 'x', 'y', 'width', 'height', 'rotation', 'zIndex', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'boardId', 'userId', 'type', 'imageUrl', 'text', 'x', 'y', 'width', 'height',
+          'rotation', 'zIndex', 'color', 'bgColor', 'fontFamily', 'fontSize', 'shapeKind',
+          'swatchColors', 'caption', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == elementId
+        && isValidId(data.boardId)
+        && data.boardId == boardId
+        && isValidId(data.userId)
+        && data.type in ['image', 'text', 'note', 'swatch', 'shape', 'decorative', 'caption', 'heading']
+        && isOptionalString(data, 'imageUrl', 200000)
+        && isOptionalString(data, 'text', 1000)
+        && data.x is number && data.x >= -10000 && data.x <= 10000
+        && data.y is number && data.y >= -10000 && data.y <= 10000
+        && data.width is number && data.width >= 20 && data.width <= 4000
+        && data.height is number && data.height >= 20 && data.height <= 4000
+        && data.rotation is number && data.rotation >= -360 && data.rotation <= 360
+        && data.zIndex is int && data.zIndex >= 0 && data.zIndex <= 10000
+        && isOptionalString(data, 'color', 20)
+        && isOptionalString(data, 'bgColor', 20)
+        && isOptionalString(data, 'fontFamily', 40)
+        && (!( 'fontSize' in data ) || (data.fontSize is number && data.fontSize >= 8 && data.fontSize <= 160))
+        && isOptionalString(data, 'shapeKind', 30)
+        && (!( 'swatchColors' in data ) || (data.swatchColors is list && data.swatchColors.size() <= 8 && (data.swatchColors.size() == 0 || data.swatchColors[0] is string)))
+        && isOptionalString(data, 'caption', 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGalleryImage(data, imageId) {
+      return data.keys().hasAll(['id', 'ownerId', 'imageUrl', 'title', 'category', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'imageUrl', 'title', 'description', 'category', 'tags', 'aspectRatio', 'palette', 'visibility', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == imageId
+        && isValidId(data.ownerId)
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 200000
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isOptionalString(data, 'description', 500)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && (!( 'tags' in data ) || (data.tags is list && data.tags.size() <= 10 && (data.tags.size() == 0 || data.tags[0] is string)))
+        && isOptionalString(data, 'aspectRatio', 20)
+        && (!( 'palette' in data ) || (data.palette is list && data.palette.size() <= 6 && (data.palette.size() == 0 || data.palette[0] is string)))
+        && data.visibility in ['public', 'private']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFavorite(data, favoriteId) {
+      return data.keys().hasAll(['id', 'userId', 'imageId', 'title', 'category', 'imageUrl', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'imageId', 'collectionId', 'title', 'category', 'imageUrl', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == favoriteId
+        && isValidId(data.userId)
+        && isValidId(data.imageId)
+        && isOptionalString(data, 'collectionId', 128)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 200000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFavoriteCollection(data, collectionId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'description', 'coverImage', 'createdAt', 'updatedAt'])
+        && isValidId(data.id)
+        && data.id == collectionId
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && isOptionalString(data, 'description', 300)
+        && isOptionalString(data, 'coverImage', 200000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidColorPalette(data, paletteId) {
+      return data.keys().hasAll(['id', 'userId', 'name', 'style', 'colors', 'createdAt'])
+        && data.keys().hasOnly(['id', 'userId', 'name', 'style', 'colors', 'createdAt'])
+        && isValidId(data.id)
+        && data.id == paletteId
+        && isValidId(data.userId)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.style is string && data.style.size() >= 1 && data.style.size() <= 40
+        && data.colors is list && data.colors.size() >= 1 && data.colors.size() <= 8 && data.colors[0] is string
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Match Rules ---
+
+    // Public Creator Profiles (no PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if isSignedIn() && existing().id == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'avatar', 'bio', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && request.auth.uid == userId;
+
+      // Private PII & Settings (strictly owner-only)
+      match /private/{settingDocId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(settingDocId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+        allow create: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(settingDocId)
+          && request.auth.uid == userId
+          && isValidUserPrivateSettings(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isVerifiedUser()
+          && isValidId(userId)
+          && isValidId(settingDocId)
+          && request.auth.uid == userId
+          && isValidUserPrivateSettings(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'themePreference', 'defaultVisibility', 'notificationsEnabled', 'updatedAt']);
+        allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(settingDocId) && request.auth.uid == userId;
+      }
+    }
+
+    // Mood Boards
+    match /boards/{boardId} {
+      allow get: if isValidId(boardId) && (existing().visibility == 'public' || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(boardId)
+        && isValidMoodBoard(incoming(), boardId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(boardId)
+        && existing().userId == request.auth.uid
+        && isValidMoodBoard(incoming(), boardId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'coverImage', 'theme', 'visibility', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['canvasBg', 'elementCount', 'coverImage', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'coverImage', 'theme', 'visibility', 'canvasBg', 'elementCount', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(boardId) && existing().userId == request.auth.uid;
+
+      // Canvas Elements Subcollection (Master Gate checks parent board)
+      match /elements/{elementId} {
+        allow get: if isValidId(boardId) && isValidId(elementId) && (
+          get(/databases/$(database)/documents/boards/$(boardId)).data.visibility == 'public'
+          || (isSignedIn() && get(/databases/$(database)/documents/boards/$(boardId)).data.userId == request.auth.uid)
+        );
+        allow list: if isValidId(boardId) && (
+          get(/databases/$(database)/documents/boards/$(boardId)).data.visibility == 'public'
+          || (isSignedIn() && get(/databases/$(database)/documents/boards/$(boardId)).data.userId == request.auth.uid)
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(elementId)
+          && isValidBoardElement(incoming(), boardId, elementId)
+          && incoming().userId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/boards/$(boardId))
+          && getAfter(/databases/$(database)/documents/boards/$(boardId)).data.userId == request.auth.uid;
+        allow update: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(elementId)
+          && isValidBoardElement(incoming(), boardId, elementId)
+          && incoming().id == existing().id
+          && incoming().boardId == existing().boardId
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'imageUrl', 'text', 'x', 'y', 'width', 'height', 'rotation', 'zIndex',
+            'color', 'bgColor', 'fontFamily', 'fontSize', 'shapeKind', 'swatchColors', 'caption', 'updatedAt'
+          ])
+          && get(/databases/$(database)/documents/boards/$(boardId)).data.userId == request.auth.uid;
+        allow delete: if isVerifiedUser()
+          && isValidId(boardId)
+          && isValidId(elementId)
+          && get(/databases/$(database)/documents/boards/$(boardId)).data.userId == request.auth.uid;
+      }
+    }
+
+    // User-Uploaded Gallery Images
+    match /images/{imageId} {
+      allow get: if isValidId(imageId) && (existing().visibility == 'public' || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if existing().visibility == 'public' || (isSignedIn() && existing().ownerId == request.auth.uid);
+      allow create: if isVerifiedUser()
+        && isValidId(imageId)
+        && isValidGalleryImage(incoming(), imageId)
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(imageId)
+        && existing().ownerId == request.auth.uid
+        && isValidGalleryImage(incoming(), imageId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'tags', 'visibility']);
+      allow delete: if isVerifiedUser() && isValidId(imageId) && existing().ownerId == request.auth.uid;
+    }
+
+    // Favorites
+    match /favorites/{favoriteId} {
+      allow get: if isSignedIn() && isValidId(favoriteId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(favoriteId)
+        && isValidFavorite(incoming(), favoriteId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(favoriteId)
+        && existing().userId == request.auth.uid
+        && isValidFavorite(incoming(), favoriteId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['collectionId', 'title', 'category']);
+      allow delete: if isVerifiedUser() && isValidId(favoriteId) && existing().userId == request.auth.uid;
+    }
+
+    // Favorite Collections
+    match /collections/{collectionId} {
+      allow get: if isSignedIn() && isValidId(collectionId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(collectionId)
+        && isValidFavoriteCollection(incoming(), collectionId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(collectionId)
+        && existing().userId == request.auth.uid
+        && isValidFavoriteCollection(incoming(), collectionId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'coverImage', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(collectionId) && existing().userId == request.auth.uid;
+    }
+
+    // Saved Color Palettes
+    match /palettes/{paletteId} {
+      allow get: if isSignedIn() && isValidId(paletteId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(paletteId)
+        && isValidColorPalette(incoming(), paletteId)
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(paletteId)
+        && existing().userId == request.auth.uid
+        && isValidColorPalette(incoming(), paletteId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'style', 'colors']);
+      allow delete: if isVerifiedUser() && isValidId(paletteId) && existing().userId == request.auth.uid;
+    }
+  }
+}

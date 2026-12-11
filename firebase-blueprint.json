@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public creator profile for MOODLY.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "username": { "type": "string", "minLength": 2, "maxLength": 40, "pattern": "^[a-zA-Z0-9_.\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "avatar": { "type": "string", "maxLength": 200000 },
+        "bio": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "username", "displayName", "createdAt", "updatedAt"]
+    },
+    "UserPrivateSettings": {
+      "title": "UserPrivateSettings",
+      "description": "Private user account PII and application preferences.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "themePreference": { "type": "string", "enum": ["light", "dark", "system"] },
+        "defaultVisibility": { "type": "string", "enum": ["public", "private"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "themePreference", "defaultVisibility", "notificationsEnabled", "updatedAt"]
+    },
+    "MoodBoard": {
+      "title": "MoodBoard",
+      "description": "User-created visual mood board with canvas background and visibility.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "coverImage": { "type": "string", "maxLength": 200000 },
+        "theme": { "type": "string", "maxLength": 60 },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "canvasBg": { "type": "string", "maxLength": 20 },
+        "elementCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "visibility", "canvasBg", "elementCount", "createdAt", "updatedAt"]
+    },
+    "BoardElement": {
+      "title": "BoardElement",
+      "description": "Freeform element positioned on a mood board canvas.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "boardId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["image", "text", "note", "swatch", "shape", "decorative", "caption", "heading"] },
+        "imageUrl": { "type": "string", "maxLength": 200000 },
+        "text": { "type": "string", "maxLength": 1000 },
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "rotation": { "type": "number" },
+        "zIndex": { "type": "integer" },
+        "color": { "type": "string", "maxLength": 20 },
+        "bgColor": { "type": "string", "maxLength": 20 },
+        "fontFamily": { "type": "string", "maxLength": 40 },
+        "fontSize": { "type": "number" },
+        "shapeKind": { "type": "string", "maxLength": 30 },
+        "swatchColors": { "type": "array" },
+        "caption": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "boardId", "userId", "type", "x", "y", "width", "height", "rotation", "zIndex", "createdAt", "updatedAt"]
+    },
+    "GalleryImage": {
+      "title": "GalleryImage",
+      "description": "User-uploaded inspiration image saved in the gallery.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 200000 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "tags": { "type": "array" },
+        "aspectRatio": { "type": "string", "maxLength": 20 },
+        "palette": { "type": "array" },
+        "visibility": { "type": "string", "enum": ["public", "private"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "imageUrl", "title", "category", "visibility", "createdAt"]
+    },
+    "Favorite": {
+      "title": "Favorite",
+      "description": "User favorite aesthetic item, optionally grouped in a collection.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "imageId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "collectionId": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 200000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "imageId", "title", "category", "imageUrl", "createdAt"]
+    },
+    "FavoriteCollection": {
+      "title": "FavoriteCollection",
+      "description": "Named personal folder for organizing saved favorites.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 300 },
+        "coverImage": { "type": "string", "maxLength": 200000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "createdAt", "updatedAt"]
+    },
+    "ColorPalette": {
+      "title": "ColorPalette",
+      "description": "Saved aesthetic color palette created in the Color Studio or by Muse.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "style": { "type": "string", "maxLength": 40 },
+        "colors": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "style", "colors", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public creator profiles indexed by user UID."
+    },
+    "/users/{userId}/private/{settingDocId}": {
+      "schema": { "$ref": "#/entities/UserPrivateSettings" },
+      "description": "Private user settings and PII isolated from public reads."
+    },
+    "/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/MoodBoard" },
+      "description": "User-created mood boards with public/private visibility."
+    },
+    "/boards/{boardId}/elements/{elementId}": {
+      "schema": { "$ref": "#/entities/BoardElement" },
+      "description": "Canvas elements belonging to a specific mood board."
+    },
+    "/images/{imageId}": {
+      "schema": { "$ref": "#/entities/GalleryImage" },
+      "description": "User-uploaded inspiration images."
+    },
+    "/favorites/{favoriteId}": {
+      "schema": { "$ref": "#/entities/Favorite" },
+      "description": "Saved favorite images per user."
+    },
+    "/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/FavoriteCollection" },
+      "description": "Personal favorite collections per user."
+    },
+    "/palettes/{paletteId}": {
+      "schema": { "$ref": "#/entities/ColorPalette" },
+      "description": "Saved color palettes per user."
+    }
+  }
+}
